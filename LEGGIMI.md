@@ -95,3 +95,8 @@ Richiesta dell'utente: il sito diviso per pubblico, e la mappa di tutte le linee
 - Provato il 30/11 con Traccar simulato (Playwright): amministratore dentro su tutte e tre le pagine, operatore respinto.
 - Restano raggiungibili senza accesso solo le pagine pubbliche (QR, `/bus/`, `/posizione/`, i tre link del conducente):
   la protezione delle pagine riservate è l'accesso a Traccar, i file HTML sono comunque pubblici su GitHub.
+
+## Prepara il telefono (30/11/2026)
+
+`autisti/telefono/`: istruzioni per batteria, sospensione e posizione (Samsung verificato su A55, altri Android, iPhone),
+perché nessun link le può impostare. Collegata dall'area autisti. Dettagli in `qr_posizione/LEGGIMI.md`.
