@@ -42,6 +42,7 @@ const PAGINE = {
     colore: '#1f4e8c',
     note: [
       'Traccar chiede di applicare la configurazione: tocca OK. Per la posizione scegli «Consenti sempre».',
+      'iPhone: in Impostazioni › Privacy e sicurezza › Localizzazione › Traccar Client scegli «Sempre» e attiva «Posizione esatta».',
       'Poi manda su WhatsApp l\'«Identificatore del dispositivo» che trovi nelle impostazioni di Traccar.',
       'Se non si apre niente, tocca il pulsante. Se l\'app non c\'è, scaricala e riapri questo link.',
     ],
@@ -52,7 +53,8 @@ const PAGINE = {
     testo: 'Traccar Client si sta aprendo e avvia il tracciamento.',
     pulsante: '▶ Avvia tracciamento',
     colore: '#16a34a',
-    note: ['Se non si apre niente, tocca il pulsante. Se ancora non parte, apri Traccar Client e accendi «Tracciamento continuo».'],
+    note: ['Il telefono manda la posizione ogni 5 secondi, anche a bus fermo: tienilo in carica durante il servizio.',
+           'Se non si apre niente, tocca il pulsante. Se ancora non parte, apri Traccar Client e accendi «Tracciamento continuo».'],
   },
   ferma: {
     percorso: 'action/stop',
