@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin">
+  <meta name="theme-color" content="#18213E">
+  <title>Amministratori · QR posizione del bus</title>
+  <link rel="stylesheet" href="../home.css">
+</head>
+<body>
+  <header><div class="dentro">
+    <a href="../"><img src="../img/logo-bianco.png" alt="Busitalia · pagina iniziale"></a>
+    <h1>Per gli amministratori</h1>
+    <p>Tutte le linee in tempo reale e la verifica su storico: pagine riservate.</p>
+  </div></header>
+  <nav class="briciole"><a href="../">← Tutte le aree</a></nav>
+  <main>
+    <section class="sezione" id="accesso" aria-labelledby="t-acc">
+      <p class="kicker">Area riservata</p>
+      <h2 id="t-acc">Accesso amministratori</h2>
+      <p class="sotto">Con l'utenza Traccar di amministratore. L'accesso resta solo in questa scheda del browser e vale anche per le pagine qui sotto.</p>
+      <form class="accesso" id="modulo">
+        <label>Utente<input id="posta" autocomplete="username" required></label>
+        <label>Password<input id="parola" type="password" autocomplete="current-password" required></label>
+        <button id="entra">Entra</button>
+        <p class="errore" id="esito" role="alert"></p>
+      </form>
+    </section>
+    <section class="sezione admin-blocco" id="area" hidden aria-labelledby="t-area">
+      <p class="kicker" id="benvenuto"></p>
+      <h2 id="t-area">Strumenti degli amministratori</h2>
+      <p class="sotto">In sola lettura: nessuna di queste pagine abbina o interrompe i telefoni.</p>
+      <div class="griglia larga">
+        <article class="card">
+          <a class="fig" href="../sala/" tabindex="-1" aria-hidden="true"><img src="../img/cmd_sala.webp" alt="" width="700" height="394"></a>
+          <div class="testo">
+            <span class="passo"><b>◉</b> In tempo reale</span>
+            <h3>Tutte e quattro le linee insieme</h3>
+            <p>I bus di tutte le linee su una mappa, con percorsi, fermate e ritardo stimato dall'orario.</p>
+            <a class="bottone blu" href="../sala/">Apri la mappa delle linee</a>
+          </div>
+        </article>
+        <article class="card">
+          <a class="fig" href="../storico/" tabindex="-1" aria-hidden="true"><img src="../img/cmd_storico.webp" alt="" width="700" height="365"></a>
+          <div class="testo">
+            <span class="passo"><b>↺</b> Dopo il servizio</span>
+            <h3>Verifica su storico</h3>
+            <p>Linea e giorno: replay del viaggio da 1x a 20x, check-in e check-out alle fermate contro l'orario, tabella CSV.</p>
+            <a class="bottone blu" href="../storico/">Apri la verifica su storico</a>
+          </div>
+        </article>
+      </div>
+      <p style="margin-top:20px"><button class="esci" id="esci" type="button">Esci</button></p>
+    </section>
+  </main>
+  <footer>Busitalia · QR posizione del bus · area riservata agli amministratori</footer>
+  <script>
+  'use strict';
+  // Accesso Basic con l'utenza Traccar; la pagina controlla che l'utente sia amministratore (/api/users, campo administrator).
+  // La chiave resta in sessionStorage (solo questa scheda) e la usano anche ../sala/ e ../storico/, che rifanno lo stesso controllo.
+  const SERVER = 'https://traccar.fsbusitalia.com', CHIAVE = 'admin_chiave', CHI = 'admin_login';
+  const $ = id => document.getElementById(id);
+  async function verifica(chiave, login) {
+    const r = await fetch(SERVER + '/api/users', { cache: 'no-store', headers: { Authorization: 'Basic ' + chiave, Accept: 'application/json' } });
+    if (r.status === 401) throw new Error('Utente o password non validi.');
+    if (!r.ok) throw new Error('Questa utenza non è di amministratore.');
+    const io = (await r.json()).find(u => (u.email || '').toLowerCase() === login.toLowerCase());
+    if (!io || !io.administrator) throw new Error('Questa utenza non è di amministratore.');
+    return io;
+  }
+  function mostra(io) { $('accesso').hidden = true; $('area').hidden = false; $('benvenuto').textContent = 'Amministratore · ' + (io.name || io.email); }
+  $('modulo').onsubmit = async ev => {
+    ev.preventDefault(); $('entra').disabled = true; $('esito').textContent = '';
+    const login = $('posta').value.trim(), chiave = btoa(unescape(encodeURIComponent(login + ':' + $('parola').value)));
+    try { const io = await verifica(chiave, login); sessionStorage.setItem(CHIAVE, chiave); sessionStorage.setItem(CHI, login); mostra(io); }
+    catch (e) { $('esito').textContent = e.message.startsWith('Failed') ? 'Server non raggiungibile.' : e.message; }
+    finally { $('entra').disabled = false; }
+  };
+  $('esci').onclick = () => { sessionStorage.removeItem(CHIAVE); location.reload(); };
+  const k = sessionStorage.getItem(CHIAVE);
+  if (k) verifica(k, sessionStorage.getItem(CHI) || '').then(mostra).catch(() => sessionStorage.removeItem(CHIAVE));
+  </script>
+</body>
+</html>

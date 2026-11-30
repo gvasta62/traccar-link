@@ -1,0 +1,81 @@
+/* Pagine di ingresso di qrbirs.fsbusitalia.com (30/11/2026): grafica Busitalia, chiaro e scuro */
+:root { color-scheme: light dark;
+  --blu: #18213E; --verde: #00665B; --rosso: #DD052B; --ink: #3C3C3B; --talco: #F2F2F2;
+  --sfondo: var(--talco); --testo: var(--ink); --titolo: var(--blu); --nota: #5f6670; --riquadro: #fff; --bordo: #dfe2e6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --sfondo: #10162a; --testo: #e6e9f0; --titolo: #fff; --nota: #a9b0bf; --riquadro: #1a2240; --bordo: #2b355a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sfondo); color: var(--testo);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--blu) url(img/piede-scia.jpg) right bottom / auto 34px no-repeat; color: #fff; }
+header .dentro { max-width: 1000px; margin: 0 auto; padding: 22px 16px 48px; }
+header img { height: 34px; display: block; }
+header h1 { font-size: 1.7rem; line-height: 1.2; margin: 18px 0 6px; }
+header p { margin: 0; color: #cfd5e6; }
+main { max-width: 1000px; margin: 0 auto; padding: 8px 16px 40px; }
+.sezione { margin-top: 30px; }
+.kicker { font-size: .8rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 4px; }
+.kicker.rosso { color: var(--rosso); } .kicker.verde { color: var(--verde); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kicker.verde { color: #4fc3b7; } :root:not([data-theme="light"]) .kicker.rosso { color: #ff5a6e; } }
+h2 { color: var(--titolo); font-size: 1.4rem; margin: 0 0 4px; }
+.sotto { color: var(--nota); margin: 0 0 16px; }
+.griglia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.griglia.larga { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card { background: var(--riquadro); border: 1px solid var(--bordo); border-top: 5px solid var(--rosso);
+  border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.sala .card { border-top-color: var(--verde); }
+.card .fig { background: #eef0f3; border-bottom: 1px solid var(--bordo); }
+.card .fig img { display: block; width: 100%; height: auto; }
+.card .fig { display: block; }
+.card .testo { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.passo { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; color: var(--nota);
+  text-transform: uppercase; letter-spacing: .08em; }
+.passo b { background: var(--rosso); color: #fff; border-radius: 50%; width: 26px; height: 26px; display: inline-grid;
+  place-items: center; font-size: .9rem; letter-spacing: 0; }
+.sala .passo b { background: var(--verde); }
+h3 { margin: 0; font-size: 1.15rem; color: var(--titolo); }
+.card p { margin: 0; color: var(--nota); font-size: .95rem; }
+.bottone { margin-top: auto; display: block; text-align: center; text-decoration: none; font-weight: 700; color: #fff;
+  background: var(--verde); padding: 12px 14px; border-radius: 8px; }
+.bottone.rosso { background: var(--rosso); }
+.bottone.blu { background: var(--blu); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bottone.blu { background: #33407a; } }
+.bottone:focus-visible, .store a:focus-visible { outline: 3px solid var(--rosso); outline-offset: 2px; }
+.store { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; background: #eef0f3; border-bottom: 1px solid var(--bordo); }
+.store a { text-decoration: none; color: var(--blu); background: #fff; border: 1px solid var(--bordo); border-radius: 8px;
+  padding: 10px 8px; text-align: center; font-weight: 700; font-size: .95rem; }
+.store a small { display: block; font-weight: 400; color: #5f6670; font-size: .8rem; }
+.store img { display: block; width: 100%; max-width: 130px; height: auto; margin: 0 auto 6px; image-rendering: pixelated; }
+.avviso { margin-top: 16px; background: var(--riquadro); border-left: 5px solid var(--rosso); border-radius: 6px; padding: 12px 16px; }
+.sala .avviso { border-left-color: var(--verde); }
+footer { max-width: 1000px; margin: 0 auto; padding: 0 16px 30px; color: var(--nota); font-size: .85rem; }
+@media (max-width: 600px) {
+.card .fig img { max-height: 220px; object-fit: cover; object-position: top; }
+.store img { display: none; }
+header .dentro { padding-bottom: 44px; }
+  }
+
+/* 30/11/2026: pagina iniziale con le tre aree, navigazione, accesso amministratori */
+nav.briciole { max-width: 1000px; margin: 0 auto; padding: 12px 16px 0; font-size: .9rem; }
+nav.briciole a { color: var(--nota); }
+.aree { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 28px; }
+.area { background: var(--riquadro); border: 1px solid var(--bordo); border-top: 6px solid var(--rosso); border-radius: 10px;
+  padding: 20px; text-decoration: none; color: var(--testo); display: flex; flex-direction: column; gap: 8px; }
+.area.gestori { border-top-color: var(--verde); } .area.admin { border-top-color: var(--blu); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .area.admin { border-top-color: #6d7fd1; } }
+.area h2 { margin: 0; } .area p { margin: 0; color: var(--nota); }
+.area .vai { margin-top: auto; font-weight: 700; color: var(--verde); }
+.area:hover { box-shadow: 0 4px 14px rgba(24,33,62,.12); }
+.area:focus-visible { outline: 3px solid var(--rosso); outline-offset: 2px; }
+.icona { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--rosso); }
+.gestori .icona { background: var(--verde); } .admin .icona { background: var(--blu); }
+.admin-blocco .card { border-top-color: var(--blu); }
+.admin-blocco .passo b { background: var(--blu); }
+form.accesso { background: var(--riquadro); border: 1px solid var(--bordo); border-top: 6px solid var(--blu); border-radius: 10px;
+  max-width: 440px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+form.accesso label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+form.accesso input { font: inherit; padding: 10px; border: 1px solid var(--bordo); border-radius: 6px; background: var(--sfondo); color: var(--testo); }
+form.accesso button, .esci { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 12px; background: var(--blu); color: #fff; cursor: pointer; }
+.errore { color: var(--rosso); font-weight: 600; min-height: 1.2em; margin: 0; }
+.linee-gestori .card { border-top-color: var(--c); }
+.linee-gestori .bottone.sec { background: transparent; color: var(--titolo); border: 2px solid var(--bordo); }

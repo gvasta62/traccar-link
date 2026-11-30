@@ -61,3 +61,32 @@ Funziona uguale su Mac e Windows (solo file statici, nessuna compilazione).
 
 Nessuna credenziale nelle pagine: l'operatore scrive la sua utenza, che resta nella scheda del browser. Dettagli in
 `tracker_corse_sostitutive/qr_posizione/LEGGIMI.md`.
+
+## Pagina principale (30/11/2026)
+
+`https://qrbirs.fsbusitalia.com/` (`index.html`) con la grafica Busitalia (blu 18213E, verde 00665B, rosso DD052B, logo
+e scia del piede), tema scuro e adatta al telefono. Due sezioni separate, su richiesta dell'utente: **Per il
+conducente** (1 scarica l'app: Google Play e App Store, con i QR che si vedono solo su schermi larghi; 2 configura;
+3 avvia; 4 ferma: ognuno con la figura della sua pagina, cliccabile) e **Per la sala operativa** (abbinamento e verifica
+su storico, figure con dati dimostrativi). La mappa della sala non c'è: senza i codici non mostra nulla. Figure in `img/`
+(`cmd_*.webp` dalle schermate di `qr_posizione/img_manuale`, `qr_*.png` fatti con segno).
+
+## Tre aree: autisti, gestori delle linee, amministratori (30/11/2026)
+
+Richiesta dell'utente: il sito diviso per pubblico, e la mappa di tutte le linee e lo storico **solo per gli amministratori**.
+
+- `/` pagina iniziale con le tre aree (stile comune in `home.css`).
+- `/autisti/`: scarica l'app (Google Play, App Store), configura, avvia, ferma. I link `/configura/`, `/avvia/`, `/ferma/` dei
+  messaggi WhatsApp non cambiano.
+- `/gestori/`: le quattro linee, ognuna con «Abbina il telefono» (`/abbina/<linea>/`, utenza `op-<linea>`) e la mappa dei passeggeri.
+- `/amministratori/`: accesso con l'utenza Traccar di amministratore (controllo sul campo `administrator` di `/api/users`), poi
+  «Tutte e quattro le linee insieme» (`/sala/`) e «Verifica su storico» (`/storico/`). La chiave resta in `sessionStorage`
+  (`admin_chiave`, solo quella scheda) ed è condivisa con sala e storico, che rifanno lo stesso controllo: con l'utenza di un
+  gestore rispondono «Pagina riservata agli amministratori».
+- **Sala**: non usa più i codici dei QR dopo il «#» (il collegamento di `crea_sala.py` ora chiede l'accesso). Per ogni linea legge
+  l'utente `qr-<linea>`: telefoni abbinati con `/api/devices?userId=`, ultima posizione con `/api/positions?deviceId=`, nome del
+  servizio e direzioni dagli attributi (`/api/users/<id>`).
+- **Storico**: non più per gli operatori `op-<linea>`. La pagina di abbinamento continua a scrivere il registro `abbinamenti`.
+- Provato il 30/11 con Traccar simulato (Playwright): amministratore dentro su tutte e tre le pagine, operatore respinto.
+- Restano raggiungibili senza accesso solo le pagine pubbliche (QR, `/bus/`, `/posizione/`, i tre link del conducente):
+  la protezione delle pagine riservate è l'accesso a Traccar, i file HTML sono comunque pubblici su GitHub.

@@ -82,13 +82,13 @@ footer { background:var(--band) url('../img/piede-scia.jpg') right center / auto
 <body>
 <header>
   <img src="../img/logo-bianco.png" alt="Busitalia" onerror="this.hidden=true">
-  <div><div class="occhiello">Linee QR · sola lettura</div><h1>Verifica su storico</h1></div>
+  <div><div class="occhiello">Amministratori · sola lettura</div><h1>Verifica su storico</h1></div>
   <div class="chi" id="chi" hidden><span id="chi-nome"></span><button class="sec" id="esci" type="button" style="background:transparent;color:#fff;border-color:#fff">Esci</button></div>
 </header>
 
 <section id="accesso">
   <h2>Accesso</h2>
-  <p class="nota">Con l'utenza Traccar dell'operatore della linea (op-…) o di amministratore. Resta solo in questa scheda del browser.</p>
+  <p class="nota">Riservata agli amministratori: utenza Traccar di amministratore. Resta solo in questa scheda del browser.</p>
   <form id="modulo-accesso">
     <label>Utente<input id="posta" autocomplete="username" required></label>
     <label>Password<input id="parola" type="password" autocomplete="current-password" required></label>
@@ -130,7 +130,7 @@ const BUCO = 15 * 60;               // s: due posizioni più distanti di così s
 const FINESTRA_ABB = 120;           // giorni di registro degli abbinamenti letti prima del giorno scelto
 const COLORI = ['#00665B', '#004587', '#B91372', '#1B9AAA'];
 const $ = s => document.querySelector(s);
-const CHIAVE = 'storico_chiave';
+const CHIAVE = 'admin_chiave', CHI = 'admin_login';   // dal 30/11/2026 solo amministratori, accesso condiviso con sala e amministratori
 let chiave = sessionStorage.getItem(CHIAVE) || '';
 let LINEE = [], utenti = [];
 
@@ -152,20 +152,23 @@ $('#modulo-accesso').onsubmit = async ev => {
   ev.preventDefault();
   chiave = btoa(unescape(encodeURIComponent($('#posta').value.trim() + ':' + $('#parola').value)));
   $('#entra').disabled = true; $('#esito-accesso').textContent = '';
-  try { await entra(); sessionStorage.setItem(CHIAVE, chiave); }
+  try { sessionStorage.setItem(CHI, $('#posta').value.trim()); await entra(); sessionStorage.setItem(CHIAVE, chiave); }
   catch (e) { chiave = ''; $('#esito-accesso').textContent = e.message; }
   finally { $('#entra').disabled = false; }
 };
-$('#esci').onclick = () => { sessionStorage.removeItem(CHIAVE); location.href = location.pathname; };
+$('#esci').onclick = () => { sessionStorage.removeItem(CHIAVE); location.href = '../amministratori/'; };
 
 async function entra() {
   const io = await api('/api/session?_=' + Date.now()).catch(() => null);   // con l'accesso Basic il server può rispondere 404: la prova vera è /api/users
   utenti = await api('/api/users');
+  const login = (sessionStorage.getItem(CHI) || $('#posta').value.trim()).toLowerCase();
+  const me = utenti.find(u => (u.email || '').toLowerCase() === login);
+  if (!me || !me.administrator) throw new Error('Pagina riservata agli amministratori: questa utenza non lo è.');
   const tutte = await (await fetch('../sala/linee.json', { cache: 'no-store' })).json();
   LINEE = tutte.filter(l => utenti.some(u => (u.email || '').toLowerCase() === 'qr-' + l.codice));
   if (!LINEE.length) throw new Error('Con questa utenza non si vede nessuna linea QR.');
   $('#accesso').hidden = true; $('#lavoro').hidden = false; $('#chi').hidden = false;
-  $('#chi-nome').textContent = io ? (io.name || io.email) : $('#posta').value.trim();
+  $('#chi-nome').textContent = me.name || me.email;
   $('#linea').innerHTML = LINEE.map(l => '<option value="' + esc(l.codice) + '">' + esc(l.nome) + '</option>').join('');
   const q = new URLSearchParams(location.search);
   if (q.get('linea') && LINEE.some(l => l.codice === q.get('linea'))) $('#linea').value = q.get('linea');
@@ -481,7 +484,7 @@ function salta(s, f) {
   if (f) mappa.setView([f.lat, f.lon], Math.max(mappa.getZoom(), 14), { animate: false });   // senza animazione: un clic durante l'inquadratura iniziale andava perso
 }
 
-if (chiave) entra().catch(() => { sessionStorage.removeItem(CHIAVE); chiave = ''; });
+if (chiave) entra().catch(e => { sessionStorage.removeItem(CHIAVE); chiave = ''; $('#esito-accesso').textContent = e.message; });
 </script>
 </body>
 </html>

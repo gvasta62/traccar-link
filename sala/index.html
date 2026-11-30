@@ -53,6 +53,17 @@ footer { background:var(--band) url('../img/piede-scia.jpg') right center / auto
 .etichetta { font:600 .8rem var(--font); color:var(--band); background:#fff; border:2px solid var(--c, #18213E); border-radius:0; box-shadow:none; padding:1px 6px; }
 .etichetta::before { display:none; }
 #vuoto { margin:24px 16px; }
+#accesso { position:fixed; inset:0; z-index:2000; background:rgba(24,33,62,.92); display:grid; place-items:center; padding:16px; }
+#accesso[hidden] { display:none; }
+#accesso form { background:var(--surface); max-width:420px; width:100%; padding:22px; border-top:6px solid var(--alert); display:flex; flex-direction:column; gap:10px; }
+#accesso h2 { margin:0; color:var(--band); font-weight:900; }
+#accesso p { margin:0; color:var(--ink2); }
+#accesso label { display:flex; flex-direction:column; font-weight:600; gap:4px; }
+#accesso input { font:inherit; padding:8px; border:1px solid var(--line); }
+#esito-accesso { color:var(--alert) !important; font-weight:600; }
+header .chi { display:flex; align-items:center; gap:10px; font-size:.85rem; white-space:nowrap; }
+header .chi a { color:#fff; }
+header .chi .esci { background:transparent; border:2px solid #fff; padding:3px 10px; }
 @media (max-width: 800px) {
   main { flex-direction:column-reverse; }
   #elenco { width:auto; max-height:55vh; border-right:0; border-top:1px solid var(--line); }
@@ -65,11 +76,22 @@ footer { background:var(--band) url('../img/piede-scia.jpg') right center / auto
 <header>
   <img src="../img/logo-bianco.png" alt="FS Busitalia">
   <div>
-    <div class="occhiello">Sala operativa · sola lettura</div>
+    <div class="occhiello">Amministratori · sola lettura</div>
     <h1>Bus delle linee QR</h1>
   </div>
   <div class="ora"><b id="orologio">--:--</b>aggiornamento ogni 5 secondi</div>
+  <div class="chi" id="chi" hidden><span id="chi-nome"></span> <a href="../amministratori/">Amministratori</a> <button type="button" class="esci" id="esci">Esci</button></div>
 </header>
+<div id="accesso" hidden>
+  <form id="modulo-accesso">
+    <h2>Accesso amministratori</h2>
+    <p>Tutte le linee QR su una mappa: pagina riservata agli amministratori. Utenza Traccar di amministratore; resta solo in questa scheda.</p>
+    <label>Utente<input id="posta" autocomplete="username" required></label>
+    <label>Password<input id="parola" type="password" autocomplete="current-password" required></label>
+    <button id="entra">Entra</button>
+    <p id="esito-accesso" role="alert"></p>
+  </form>
+</div>
 <main>
   <section id="elenco" aria-label="Linee e bus">
     <div class="barra"><button type="button" class="sec" id="tutte">Tutte le linee</button><button type="button" class="sec" id="percorsi">Nascondi percorsi</button></div>
@@ -78,18 +100,36 @@ footer { background:var(--band) url('../img/piede-scia.jpg') right center / auto
   </section>
   <div id="mappa" role="region" aria-label="Mappa dei bus di tutte le linee"></div>
 </main>
-<footer>Busitalia · sala operativa · i codici delle linee stanno solo nel collegamento: non inoltrarlo</footer>
+<footer>Busitalia · tutte le linee · pagina riservata agli amministratori</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 'use strict';
-// Il collegamento porta dopo il «#» il codice d'accesso (in sola lettura) di ogni linea: #<linea>=<codice>&<linea>=<codice>…
-// Sono gli stessi codici dei QR stampati: il «#» non arriva mai a GitHub. Lo scrive qr_posizione/crea_sala.py.
+// Dal 30/11/2026 la pagina è RISERVATA AGLI AMMINISTRATORI: si entra con l'utenza Traccar di amministratore (accesso Basic,
+// condiviso nella scheda con ../amministratori/ e ../storico/). Per ogni linea l'utente «qr-<linea>» dice quali telefoni sono
+// abbinati (/api/devices?userId=…) e, nei suoi attributi, nome del servizio e direzioni; le posizioni si leggono per telefono.
+// Il vecchio collegamento coi codici dopo il «#» (crea_sala.py) non apre più nulla senza accesso.
 // Nomi e colori delle linee stanno in linee.json (pubblico); percorsi e orari in ../percorsi/<linea>.json.
 const SERVER = 'https://traccar.fsbusitalia.com';
 const OGNI = 5000, VECCHIA = 10 * 60 * 1000;
 const $ = id => document.getElementById(id);
-const CODICI = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const CHIAVE = 'admin_chiave', CHI = 'admin_login';
+let chiave = sessionStorage.getItem(CHIAVE) || '';
+const QR = {};                                   // codice della linea -> utente qr-<linea>
+async function adm(percorso) {
+  const r = await fetch(SERVER + percorso, { headers: { Authorization: 'Basic ' + chiave, Accept: 'application/json' }, cache: 'no-store' });
+  if (r.status === 401) throw new Error('accesso');
+  if (r.status === 403) throw new Error('codice');
+  if (!r.ok) throw new Error('rete');
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function verificaAmministratore(login) {
+  const utenti = await adm('/api/users');
+  const io = utenti.find(u => (u.email || '').toLowerCase() === login.toLowerCase());
+  if (!io || !io.administrator) throw new Error('solo');
+  for (const u of utenti) { const e = (u.email || '').toLowerCase(); if (e.startsWith('qr-')) QR[e.slice(3)] = u; }
+  return io;
+}
 
 const mappa = L.map('mappa', { zoomControl: true }).setView([43.5, 12.0], 6);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
@@ -171,17 +211,13 @@ const stratoPercorsi = L.featureGroup().addTo(mappa);
 let seguire = 'tutte', primo = true;
 mappa.on('dragstart', () => { seguire = null; });
 
-async function api(L_, percorso) {
-  const r = await fetch(SERVER + percorso, { headers: { Authorization: 'Bearer ' + CODICI[L_.codice], Accept: 'application/json' }, cache: 'no-store' });
-  if (r.status === 401 || r.status === 403) throw new Error('codice');
-  if (!r.ok) throw new Error('rete');
-  return r.json();
+async function telefoni(L_) { return adm('/api/devices?userId=' + L_.uid); }
+async function posizioniDi(dispositivi) {
+  return (await Promise.all(dispositivi.map(d => adm('/api/positions?deviceId=' + d.id).catch(() => [])))).flat();
 }
 async function leggiServizio(L_) {
   try {
-    const r = await fetch(SERVER + '/api/session?token=' + encodeURIComponent(CODICI[L_.codice]), { cache: 'no-store', credentials: 'omit' });
-    if (!r.ok) return;
-    const at = (await r.json()).attributes || {};
+    const at = (await adm('/api/users/' + L_.uid)).attributes || {};
     if (at.servizio) { L_.nome = at.servizio; L_.el.querySelector('h2 span').textContent = at.servizio; }
     try { const v = JSON.parse(at.direzioni || '[]'); L_.direzioni = Array.isArray(v) ? v : []; } catch (e) { L_.direzioni = []; }
   } catch (e) { /* restano i dati di prima */ }
@@ -207,10 +243,10 @@ function messaggio(L_, t, errore) {
 }
 async function aggiornaLinea(L_) {
   try {
-    const dispositivi = await api(L_, '/api/devices');
+    const dispositivi = await telefoni(L_);
     const firma = dispositivi.map(d => d.id).sort().join(',');
     if (firma !== L_.firma) { await leggiServizio(L_); }
-    const posizioni = dispositivi.length ? await api(L_, '/api/positions') : [];
+    const posizioni = dispositivi.length ? await posizioniDi(dispositivi) : [];
     for (const id of [...L_.bus.keys()]) if (!dispositivi.some(d => d.id === id)) { L_.bus.get(id).segno.remove(); L_.bus.delete(id); }
     const ordine = dispositivi.map(d => ({ d, i: L_.direzioni.findIndex(x => +x.deviceId === d.id) }))
                               .sort((a, b) => (a.i < 0 ? 99 : a.i) - (b.i < 0 ? 99 : b.i));
@@ -242,7 +278,7 @@ async function aggiornaLinea(L_) {
     else messaggio(L_, '');
   } catch (e) {
     L_.errore = e.message;
-    messaggio(L_, e.message === 'codice' ? 'Codice della linea non valido: il collegamento va rifatto (crea_sala.py).' : 'Server non raggiungibile: riprovo fra pochi secondi.', true);
+    messaggio(L_, e.message === 'accesso' ? 'Accesso scaduto: esci e rientra.' : e.message === 'codice' ? 'L\'utenza non può leggere questa linea.' : 'Server non raggiungibile: riprovo fra pochi secondi.', true);
   }
   scriviLinea(L_);
 }
@@ -295,13 +331,17 @@ async function giro() {
 async function avvia() {
   let elenco = [];
   try { elenco = await (await fetch('linee.json', { cache: 'no-store' })).json(); } catch (e) { elenco = []; }
-  // linee del collegamento: prima quelle di linee.json, nell'ordine del file; poi quelle che il file non conosce
-  for (const c of Object.keys(CODICI)) if (!elenco.some(x => x.codice === c)) elenco.push({ codice: c, nome: c, colore: '#18213E' });
-  elenco = elenco.filter(x => CODICI[x.codice]);
-  if (!elenco.length) {
-    $('linee').innerHTML = '<div id="vuoto"><h2>Collegamento incompleto</h2><p>Questa pagina si apre solo dal collegamento della sala operativa, che contiene i codici delle linee.</p></div>';
-    return;
+  if (!chiave) return chiediAccesso('');
+  try { const io = await verificaAmministratore(sessionStorage.getItem(CHI) || ''); $('chi-nome').textContent = io.name || io.email; $('chi').hidden = false; }
+  catch (e) {
+    sessionStorage.removeItem(CHIAVE); chiave = '';
+    return chiediAccesso(e.message === 'solo' ? 'Pagina riservata agli amministratori: questa utenza non lo è.' :
+                         e.message === 'accesso' ? 'Utente o password non validi.' : 'Server non raggiungibile: riprova.');
   }
+  // prima le linee di linee.json, nell'ordine del file; poi gli altri utenti qr-… che il file non conosce
+  for (const c of Object.keys(QR)) if (!elenco.some(x => x.codice === c)) elenco.push({ codice: c, nome: c, colore: '#18213E' });
+  elenco = elenco.filter(x => QR[x.codice]).map(x => ({ ...x, uid: QR[x.codice].id }));
+  if (!elenco.length) { $('linee').innerHTML = '<div id="vuoto"><h2>Nessuna linea</h2><p>Sul server non c\'è nessun utente qr-….</p></div>'; return; }
   for (const x of elenco) {
     const el = document.createElement('div'); el.className = 'linea'; el.style.setProperty('--c', x.colore);
     el.innerHTML = '<h2 tabindex="0" title="Inquadra la linea"><span></span><small></small></h2><p class="msg">Cerco i bus…</p><div class="bus-elenco"></div>';
@@ -328,6 +368,18 @@ $('percorsi').onclick = () => {
   if (mappa.hasLayer(stratoPercorsi)) { stratoPercorsi.remove(); $('percorsi').textContent = 'Mostra percorsi'; }
   else { stratoPercorsi.addTo(mappa); $('percorsi').textContent = 'Nascondi percorsi'; }
 };
+function chiediAccesso(errore) {
+  $('accesso').hidden = false; $('esito-accesso').textContent = errore || '';
+  $('posta').value = sessionStorage.getItem(CHI) || ''; ($('posta').value ? $('parola') : $('posta')).focus();
+}
+$('modulo-accesso').onsubmit = ev => {
+  ev.preventDefault();
+  const login = $('posta').value.trim();
+  chiave = btoa(unescape(encodeURIComponent(login + ':' + $('parola').value)));
+  sessionStorage.setItem(CHIAVE, chiave); sessionStorage.setItem(CHI, login);
+  location.reload();
+};
+$('esci').onclick = () => { sessionStorage.removeItem(CHIAVE); location.href = '../amministratori/'; };
 avvia();
 </script>
 </body>
