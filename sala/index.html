@@ -63,6 +63,8 @@ footer { background:var(--band) url('../img/piede-scia.jpg') right center / auto
 #esito-accesso { color:var(--alert) !important; font-weight:600; }
 header .chi { display:flex; align-items:center; gap:10px; font-size:.85rem; white-space:nowrap; }
 header .chi a { color:#fff; }
+.barra a.storico { margin-left:auto; align-self:center; font-weight:900; color:var(--accent); }
+.barra a.storico[hidden] { display:none; }
 header .chi .esci { background:transparent; border:2px solid #fff; padding:3px 10px; }
 @media (max-width: 800px) {
   main { flex-direction:column-reverse; }
@@ -76,7 +78,7 @@ header .chi .esci { background:transparent; border:2px solid #fff; padding:3px 1
 <header>
   <img src="../img/logo-bianco.png" alt="FS Busitalia">
   <div>
-    <div class="occhiello">Amministratori · sola lettura</div>
+    <div class="occhiello" id="occhiello">Amministratori · sola lettura</div>
     <h1>Bus delle linee QR</h1>
   </div>
   <div class="ora"><b id="orologio">--:--</b>aggiornamento ogni 5 secondi</div>
@@ -94,25 +96,29 @@ header .chi .esci { background:transparent; border:2px solid #fff; padding:3px 1
 </div>
 <main>
   <section id="elenco" aria-label="Linee e bus">
-    <div class="barra"><button type="button" class="sec" id="tutte">Tutte le linee</button><button type="button" class="sec" id="percorsi">Nascondi percorsi</button></div>
+    <div class="barra"><button type="button" class="sec" id="tutte">Tutte le linee</button><button type="button" class="sec" id="percorsi">Nascondi percorsi</button><a class="storico" id="vai-storico" href="../storico/" hidden>Verifica su storico</a></div>
     <div id="linee"></div>
     <p class="legenda">Ritardo stimato dall'orario della linea (GTFS) e dalla posizione del telefono di bordo. Posizione «non aggiornata»: nessun invio da oltre 10 minuti. La pagina non può abbinare né interrompere: si fa dalle pagine di abbinamento.</p>
   </section>
   <div id="mappa" role="region" aria-label="Mappa dei bus di tutte le linee"></div>
 </main>
-<footer>Busitalia · tutte le linee · pagina riservata agli amministratori</footer>
+<footer>Busitalia · tutte le linee · sola lettura · il collegamento della sala contiene i codici delle linee: non inoltrarlo</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 'use strict';
-// Dal 30/11/2026 la pagina è RISERVATA AGLI AMMINISTRATORI: si entra con l'utenza Traccar di amministratore (accesso Basic,
-// condiviso nella scheda con ../amministratori/ e ../storico/). Per ogni linea l'utente «qr-<linea>» dice quali telefoni sono
-// abbinati (/api/devices?userId=…) e, nei suoi attributi, nome del servizio e direzioni; le posizioni si leggono per telefono.
-// Il vecchio collegamento coi codici dopo il «#» (crea_sala.py) non apre più nulla senza accesso.
+// Due modi di entrare (30/11/2026):
+//  1. il COLLEGAMENTO DELLA SALA (crea_sala.py, per gli operatori BIRS, senza credenziali): dopo il «#» i codici in sola lettura
+//     delle linee (gli stessi dei QR), #<linea>=<codice>&…, più l'eventuale «storico=<codice>» che apre anche la verifica su storico;
+//  2. senza «#», l'utenza Traccar di AMMINISTRATORE (accesso Basic condiviso nella scheda con ../amministratori/ e ../storico/):
+//     per ogni linea l'utente «qr-<linea>» dà i telefoni abbinati (/api/devices?userId=…) e gli attributi; posizioni per telefono.
 // Nomi e colori delle linee stanno in linee.json (pubblico); percorsi e orari in ../percorsi/<linea>.json.
 const SERVER = 'https://traccar.fsbusitalia.com';
 const OGNI = 5000, VECCHIA = 10 * 60 * 1000;
 const $ = id => document.getElementById(id);
+const CODICI = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const COL_STORICO = CODICI.storico || ''; delete CODICI.storico;
+const COLLEGAMENTO = Object.keys(CODICI).length > 0;
 const CHIAVE = 'admin_chiave', CHI = 'admin_login';
 let chiave = sessionStorage.getItem(CHIAVE) || '';
 const QR = {};                                   // codice della linea -> utente qr-<linea>
@@ -211,13 +217,25 @@ const stratoPercorsi = L.featureGroup().addTo(mappa);
 let seguire = 'tutte', primo = true;
 mappa.on('dragstart', () => { seguire = null; });
 
-async function telefoni(L_) { return adm('/api/devices?userId=' + L_.uid); }
-async function posizioniDi(dispositivi) {
+async function conCodice(L_, percorso) {
+  const r = await fetch(SERVER + percorso, { headers: { Authorization: 'Bearer ' + CODICI[L_.codice], Accept: 'application/json' }, cache: 'no-store' });
+  if (r.status === 401 || r.status === 403) throw new Error('codice');
+  if (!r.ok) throw new Error('rete');
+  return r.json();
+}
+async function telefoni(L_) { return COLLEGAMENTO ? conCodice(L_, '/api/devices') : adm('/api/devices?userId=' + L_.uid); }
+async function posizioniDi(L_, dispositivi) {
+  if (COLLEGAMENTO) return conCodice(L_, '/api/positions');
   return (await Promise.all(dispositivi.map(d => adm('/api/positions?deviceId=' + d.id).catch(() => [])))).flat();
 }
 async function leggiServizio(L_) {
   try {
-    const at = (await adm('/api/users/' + L_.uid)).attributes || {};
+    let at;
+    if (COLLEGAMENTO) {
+      const r = await fetch(SERVER + '/api/session?token=' + encodeURIComponent(CODICI[L_.codice]), { cache: 'no-store', credentials: 'omit' });
+      if (!r.ok) return;
+      at = (await r.json()).attributes || {};
+    } else at = (await adm('/api/users/' + L_.uid)).attributes || {};
     if (at.servizio) { L_.nome = at.servizio; L_.el.querySelector('h2 span').textContent = at.servizio; }
     try { const v = JSON.parse(at.direzioni || '[]'); L_.direzioni = Array.isArray(v) ? v : []; } catch (e) { L_.direzioni = []; }
   } catch (e) { /* restano i dati di prima */ }
@@ -246,7 +264,7 @@ async function aggiornaLinea(L_) {
     const dispositivi = await telefoni(L_);
     const firma = dispositivi.map(d => d.id).sort().join(',');
     if (firma !== L_.firma) { await leggiServizio(L_); }
-    const posizioni = dispositivi.length ? await posizioniDi(dispositivi) : [];
+    const posizioni = dispositivi.length ? await posizioniDi(L_, dispositivi) : [];
     for (const id of [...L_.bus.keys()]) if (!dispositivi.some(d => d.id === id)) { L_.bus.get(id).segno.remove(); L_.bus.delete(id); }
     const ordine = dispositivi.map(d => ({ d, i: L_.direzioni.findIndex(x => +x.deviceId === d.id) }))
                               .sort((a, b) => (a.i < 0 ? 99 : a.i) - (b.i < 0 ? 99 : b.i));
@@ -278,7 +296,7 @@ async function aggiornaLinea(L_) {
     else messaggio(L_, '');
   } catch (e) {
     L_.errore = e.message;
-    messaggio(L_, e.message === 'accesso' ? 'Accesso scaduto: esci e rientra.' : e.message === 'codice' ? 'L\'utenza non può leggere questa linea.' : 'Server non raggiungibile: riprovo fra pochi secondi.', true);
+    messaggio(L_, e.message === 'accesso' ? 'Accesso scaduto: esci e rientra.' : e.message === 'codice' ? (COLLEGAMENTO ? 'Codice della linea non valido: il collegamento va rifatto (crea_sala.py).' : 'L\'utenza non può leggere questa linea.') : 'Server non raggiungibile: riprovo fra pochi secondi.', true);
   }
   scriviLinea(L_);
 }
@@ -331,6 +349,12 @@ async function giro() {
 async function avvia() {
   let elenco = [];
   try { elenco = await (await fetch('linee.json', { cache: 'no-store' })).json(); } catch (e) { elenco = []; }
+  if (COLLEGAMENTO) {
+    for (const c of Object.keys(CODICI)) if (!elenco.some(x => x.codice === c)) elenco.push({ codice: c, nome: c, colore: '#18213E' });
+    elenco = elenco.filter(x => CODICI[x.codice]);
+    $('occhiello').textContent = 'Sala operativa · sola lettura';
+    if (COL_STORICO) { const a = $('vai-storico'); a.href = '../storico/' + location.hash; a.hidden = false; }
+  } else {
   if (!chiave) return chiediAccesso('');
   try { const io = await verificaAmministratore(sessionStorage.getItem(CHI) || ''); $('chi-nome').textContent = io.name || io.email; $('chi').hidden = false; }
   catch (e) {
@@ -341,7 +365,9 @@ async function avvia() {
   // prima le linee di linee.json, nell'ordine del file; poi gli altri utenti qr-… che il file non conosce
   for (const c of Object.keys(QR)) if (!elenco.some(x => x.codice === c)) elenco.push({ codice: c, nome: c, colore: '#18213E' });
   elenco = elenco.filter(x => QR[x.codice]).map(x => ({ ...x, uid: QR[x.codice].id }));
-  if (!elenco.length) { $('linee').innerHTML = '<div id="vuoto"><h2>Nessuna linea</h2><p>Sul server non c\'è nessun utente qr-….</p></div>'; return; }
+  const a = $('vai-storico'); a.href = '../storico/'; a.hidden = false;
+  }
+  if (!elenco.length) { $('linee').innerHTML = '<div id="vuoto"><h2>Nessuna linea</h2><p>Nessuna linea da mostrare.</p></div>'; return; }
   for (const x of elenco) {
     const el = document.createElement('div'); el.className = 'linea'; el.style.setProperty('--c', x.colore);
     el.innerHTML = '<h2 tabindex="0" title="Inquadra la linea"><span></span><small></small></h2><p class="msg">Cerco i bus…</p><div class="bus-elenco"></div>';

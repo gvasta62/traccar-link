@@ -132,11 +132,16 @@ const COLORI = ['#00665B', '#004587', '#B91372', '#1B9AAA'];
 const $ = s => document.querySelector(s);
 const CHIAVE = 'admin_chiave', CHI = 'admin_login';   // dal 30/11/2026 solo amministratori, accesso condiviso con sala e amministratori
 let chiave = sessionStorage.getItem(CHIAVE) || '';
+// Collegamento della sala (30/11/2026, senza credenziali): dopo il «#» i codici delle linee (quelli dei QR) e «storico=<codice>»,
+// il codice dell'utenza in sola lettura che vede i telefoni passati dalle linee QR (la pagina di abbinamento ce li aggiunge).
+const CODICI = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const COL_STORICO = CODICI.storico || ''; delete CODICI.storico;
+const COLLEGAMENTO = !!COL_STORICO && Object.keys(CODICI).length > 0;
 let LINEE = [], utenti = [];
 
 async function api(percorso) {
-  const r = await fetch(SERVER + percorso, { cache: 'no-store', headers: { Authorization: 'Basic ' + chiave, Accept: 'application/json' } });
-  if (r.status === 401) throw new Error('Utente o password non validi.');
+  const r = await fetch(SERVER + percorso, { cache: 'no-store', headers: { Authorization: COLLEGAMENTO ? 'Bearer ' + COL_STORICO : 'Basic ' + chiave, Accept: 'application/json' } });
+  if (r.status === 401) throw new Error(COLLEGAMENTO ? 'Il codice dello storico nel collegamento non è valido: va rifatto (crea_sala.py).' : 'Utente o password non validi.');
   if (!r.ok) { const e = new Error('Il server ha risposto ' + r.status); e.status = r.status; throw e; }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -158,7 +163,28 @@ $('#modulo-accesso').onsubmit = async ev => {
 };
 $('#esci').onclick = () => { sessionStorage.removeItem(CHIAVE); location.href = '../amministratori/'; };
 
+async function conQr(codice, percorso) {      // con il codice della linea (utente qr-<linea>)
+  const r = await fetch(SERVER + percorso, { cache: 'no-store', headers: { Authorization: 'Bearer ' + CODICI[codice], Accept: 'application/json' } });
+  if (!r.ok) throw new Error('Il codice della linea non è valido: il collegamento va rifatto (crea_sala.py).');
+  return r.json();
+}
+async function entraCollegamento() {
+  utenti = [];
+  for (const [codice, k] of Object.entries(CODICI)) {
+    const r = await fetch(SERVER + '/api/session?token=' + encodeURIComponent(k), { cache: 'no-store', credentials: 'omit' });
+    if (r.ok) { const u = await r.json(); utenti.push({ ...u, email: 'qr-' + codice, codice }); }
+  }
+  await api('/api/devices');                        // prova il codice dello storico
+  const tutte = await (await fetch('../sala/linee.json', { cache: 'no-store' })).json();
+  LINEE = tutte.filter(l => utenti.some(u => u.codice === l.codice));
+  if (!LINEE.length) throw new Error('Il collegamento non contiene codici di linea validi.');
+  $('#chi-nome').textContent = 'Sala operativa'; $('#esci').hidden = true;
+  const sala = document.createElement('a'); sala.href = '../sala/' + location.hash; sala.textContent = '← Mappa delle linee';
+  sala.style.cssText = 'color:#fff;margin-right:10px'; $('#chi').prepend(sala);
+  return dopoAccesso();
+}
 async function entra() {
+  if (COLLEGAMENTO) return entraCollegamento();
   const io = await api('/api/session?_=' + Date.now()).catch(() => null);   // con l'accesso Basic il server può rispondere 404: la prova vera è /api/users
   utenti = await api('/api/users');
   const login = (sessionStorage.getItem(CHI) || $('#posta').value.trim()).toLowerCase();
@@ -167,8 +193,11 @@ async function entra() {
   const tutte = await (await fetch('../sala/linee.json', { cache: 'no-store' })).json();
   LINEE = tutte.filter(l => utenti.some(u => (u.email || '').toLowerCase() === 'qr-' + l.codice));
   if (!LINEE.length) throw new Error('Con questa utenza non si vede nessuna linea QR.');
-  $('#accesso').hidden = true; $('#lavoro').hidden = false; $('#chi').hidden = false;
   $('#chi-nome').textContent = me.name || me.email;
+  return dopoAccesso();
+}
+function dopoAccesso() {
+  $('#accesso').hidden = true; $('#lavoro').hidden = false; $('#chi').hidden = false;
   $('#linea').innerHTML = LINEE.map(l => '<option value="' + esc(l.codice) + '">' + esc(l.nome) + '</option>').join('');
   const q = new URLSearchParams(location.search);
   if (q.get('linea') && LINEE.some(l => l.codice === q.get('linea'))) $('#linea').value = q.get('linea');
@@ -239,7 +268,7 @@ async function carica() {
   avanti = false; $('#play').textContent = '▶ Avvia';
   const codice = $('#linea').value, [y, m, g] = $('#giorno').value.split('-').map(Number);
   const linea = LINEE.find(l => l.codice === codice), qr = utenti.find(u => (u.email || '').toLowerCase() === 'qr-' + codice);
-  history.replaceState(null, '', '?linea=' + encodeURIComponent(codice) + '&giorno=' + $('#giorno').value);
+  history.replaceState(null, '', '?linea=' + encodeURIComponent(codice) + '&giorno=' + $('#giorno').value + location.hash);
   $('#carica').disabled = true; dici('Leggo percorso e orari…');
   try {
     const perc = await (await fetch('../percorsi/' + encodeURIComponent(codice) + '.json', { cache: 'no-store' })).json().catch(() => null);
@@ -253,7 +282,7 @@ async function carica() {
     const { tratti, fonte } = await abbinamenti(qr, da, a);
     if (!tratti.length) throw new Error('Nessun telefono risulta abbinato a ' + linea.nome + ' quel giorno. Se sai quale era, scrivi il suo ID nel campo «ID telefono».');
     // 2. le posizioni di ogni telefono nei suoi tratti, e i passaggi dai punti notevoli (geo aree Traccar)
-    const geo = await api('/api/geofences?userId=' + qr.id).catch(() => []);
+    const geo = await (COLLEGAMENTO ? conQr(codice, '/api/geofences') : api('/api/geofences?userId=' + qr.id)).catch(() => []);
     const nomiGeo = new Map(geo.map(x => [x.id, x.name.replace(/^.*? · /, '')]));
     viaggi.forEach(v => { v.marker.remove(); v.fatto.remove(); v.tutto.remove(); }); viaggi = [];
     strati.clearLayers();
@@ -337,7 +366,7 @@ async function abbinamenti(qr, da, a) {
   }
   if (!tratti.length && !per.size) {
     // nessun registro: si propone l'abbinamento di adesso, dichiarandolo
-    const ora = await api('/api/devices?userId=' + qr.id);
+    const ora = COLLEGAMENTO ? await conQr(qr.codice, '/api/devices') : await api('/api/devices?userId=' + qr.id);
     for (const d of ora) tratti.push({ id: d.id, da, a });
     if (tratti.length) fonte = 'nessun registro degli abbinamenti per quel giorno: uso i telefoni abbinati adesso (da verificare)';
   }
@@ -484,7 +513,8 @@ function salta(s, f) {
   if (f) mappa.setView([f.lat, f.lon], Math.max(mappa.getZoom(), 14), { animate: false });   // senza animazione: un clic durante l'inquadratura iniziale andava perso
 }
 
-if (chiave) entra().catch(e => { sessionStorage.removeItem(CHIAVE); chiave = ''; $('#esito-accesso').textContent = e.message; });
+if (COLLEGAMENTO) entra().catch(e => { $('#esito-accesso').textContent = e.message; });
+else if (chiave) entra().catch(e => { sessionStorage.removeItem(CHIAVE); chiave = ''; $('#esito-accesso').textContent = e.message; });
 </script>
 </body>
 </html>

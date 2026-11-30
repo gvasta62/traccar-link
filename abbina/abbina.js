@@ -3,6 +3,10 @@
 // suo codice d'accesso; questa pagina decide quale telefono quell'utente vede, togliendo tutti gli altri.
 const SERVER = 'https://traccar.fsbusitalia.com';
 const PREFISSO = 'qr-';
+// 30/11/2026: l'utenza in sola lettura dello storico (collegamento della sala, crea_utente_storico.py) riceve ogni telefono
+// abbinato a una linea e non lo perde con «Interrompi»: così la verifica su storico vede anche i telefoni dei giorni passati.
+const UTENTE_STORICO = 'storico-linee-qr';
+let storico = null;
 // una pagina per linea (abbina/milano-livigno/, abbina/padova-cortina/, ...): window.PAGINA_LINEA dice quale.
 // Senza (abbina/), l'amministratore vede tutte le linee; ?linea=<codice> funziona ancora.
 const PAGINA = window.PAGINA_LINEA || null;
@@ -43,6 +47,7 @@ function quando(iso) {
 async function carica() {
   const io = await api('/api/session?_=' + Date.now()).catch(() => null);  // solo per salutare: la prova vera è /api/users
   const utenti = await api('/api/users');
+  storico = utenti.find(u => (u.email || '').toLowerCase() === UTENTE_STORICO) || null;
   const linee = utenti.filter(u => LINEA ? (u.email || '').toLowerCase() === PREFISSO + LINEA
                                         : (u.email || '').toLowerCase().startsWith(PREFISSO))
                       .sort((a, b) => a.email.localeCompare(b.email));
@@ -121,6 +126,7 @@ async function scheda(u, punti, codice, op) {
     const gia = new Set((await api('/api/devices?userId=' + u.id)).map(d => d.id));
     for (const id of tenere) {
       if (!gia.has(id)) await api('/api/permissions', 'POST', { userId: u.id, deviceId: id });
+      if (storico) await api('/api/permissions', 'POST', { userId: storico.id, deviceId: id }).catch(() => {});   // già suo: va bene
       await geoareeAlTelefono(id, punti);
     }
     await scriviAttributi(u, { servizio: el.querySelector('.servizio').value.trim() || servizio, direzioni: JSON.stringify(nuove), abbinamenti: JSON.stringify(registro) });

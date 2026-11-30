@@ -83,10 +83,15 @@ Richiesta dell'utente: il sito diviso per pubblico, e la mappa di tutte le linee
   «Tutte e quattro le linee insieme» (`/sala/`) e «Verifica su storico» (`/storico/`). La chiave resta in `sessionStorage`
   (`admin_chiave`, solo quella scheda) ed è condivisa con sala e storico, che rifanno lo stesso controllo: con l'utenza di un
   gestore rispondono «Pagina riservata agli amministratori».
-- **Sala**: non usa più i codici dei QR dopo il «#» (il collegamento di `crea_sala.py` ora chiede l'accesso). Per ogni linea legge
-  l'utente `qr-<linea>`: telefoni abbinati con `/api/devices?userId=`, ultima posizione con `/api/positions?deviceId=`, nome del
-  servizio e direzioni dagli attributi (`/api/users/<id>`).
-- **Storico**: non più per gli operatori `op-<linea>`. La pagina di abbinamento continua a scrivere il registro `abbinamenti`.
+- **Collegamento della sala, senza credenziali** (chiesto dall'utente lo stesso giorno: gli operatori BIRS non sono
+  amministratori): `/sala/#<linea>=<codice>&…&storico=<codice>`, fatto da `qr_posizione/crea_sala.py`. Mappa con i codici dei
+  QR (come prima); il link «Verifica su storico» apre `/storico/` con lo stesso «#»: dati dell'utente QR (registro
+  `abbinamenti`, punti notevoli) col codice della linea, percorso ed eventi col codice dell'utenza **`storico-linee-qr`**
+  (`qr_posizione/crea_utente_storico.py`): sola lettura, vede solo i telefoni passati dalle linee QR, che `abbina.js` le
+  aggiunge a ogni abbinamento e non le toglie con «Interrompi».
+- **Senza «#»** sala e storico chiedono l'utenza di amministratore: per ogni linea l'utente `qr-<linea>` (telefoni con
+  `/api/devices?userId=`, ultima posizione con `/api/positions?deviceId=`, attributi da `/api/users/<id>`). Gli operatori
+  `op-<linea>` non entrano più nello storico con la loro utenza.
 - Provato il 30/11 con Traccar simulato (Playwright): amministratore dentro su tutte e tre le pagine, operatore respinto.
 - Restano raggiungibili senza accesso solo le pagine pubbliche (QR, `/bus/`, `/posizione/`, i tre link del conducente):
   la protezione delle pagine riservate è l'accesso a Traccar, i file HTML sono comunque pubblici su GitHub.
