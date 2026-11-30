@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin">
+  <meta name="theme-color" content="#18213E">
+  <title>Prepara il telefono · QR posizione del bus</title>
+  <link rel="stylesheet" href="../../home.css">
+  <style>
+    /* 30/11/2026: impostazioni del telefono che un link non può cambiare (batteria, sospensione, posizione).
+       Android non permette a una pagina web di toccarle: si fanno a mano, una volta sola. */
+    .schede { display: flex; gap: 8px; margin: 18px 0 8px; flex-wrap: wrap; }
+    .schede button { font: inherit; font-weight: 700; padding: 10px 16px; border: 2px solid #18213E; background: transparent; color: inherit; cursor: pointer; }
+    .schede button[aria-selected="true"] { background: #18213E; color: #fff; }
+    .pannello[hidden] { display: none; }
+    ol.passi { padding-left: 0; list-style: none; counter-reset: p; margin: 16px 0; }
+    ol.passi li { counter-increment: p; position: relative; padding: 14px 16px 14px 64px; margin: 0 0 12px; background: var(--riquadro, #fff); border-left: 6px solid #00665B; }
+    ol.passi li::before { content: counter(p); position: absolute; left: 16px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: #00665B; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    ol.passi li.rosso { border-left-color: #DD052B; } ol.passi li.rosso::before { background: #DD052B; }
+    .percorso { display: block; font-weight: 700; margin-bottom: 4px; }
+    .scelta { display: inline-block; font-weight: 800; padding: 1px 8px; background: #e6f2f0; color: #00463f; }
+    @media (prefers-color-scheme: dark) { .schede button { border-color: #c9d3e3; } .schede button[aria-selected="true"] { background: #c9d3e3; color: #10151c; } .scelta { background: #0f3b36; color: #d9f1ec; } }
+  </style>
+</head>
+<body>
+  <header><div class="dentro">
+    <a href="../../"><img src="../../img/logo-bianco.png" alt="Busitalia · pagina iniziale"></a>
+    <h1>Prepara il telefono</h1>
+    <p>Una volta sola, dopo «configura»: così il telefono non smette di mandare la posizione.</p>
+  </div></header>
+  <nav class="briciole"><a href="../">← Area autisti</a></nav>
+  <main>
+    <section class="sezione">
+      <p class="kicker rosso">Una volta sola</p>
+      <h2>Batteria, sospensione e posizione</h2>
+      <p class="sotto">Il telefono, per risparmiare batteria, può addormentare Traccar Client. Queste impostazioni non si cambiano con un link: si fanno a mano, una volta sola. Scegli il tuo telefono.</p>
+
+      <div class="schede" role="tablist" aria-label="Tipo di telefono">
+        <button role="tab" id="s-samsung" aria-controls="p-samsung" aria-selected="true">Samsung</button>
+        <button role="tab" id="s-android" aria-controls="p-android" aria-selected="false">Altri Android</button>
+        <button role="tab" id="s-iphone" aria-controls="p-iphone" aria-selected="false">iPhone</button>
+      </div>
+
+      <div class="pannello" id="p-samsung" role="tabpanel" aria-labelledby="s-samsung">
+        <ol class="passi">
+          <li><span class="percorso">Impostazioni › App › Traccar Client › Batteria</span>Scegli <span class="scelta">Senza restrizioni</span>.</li>
+          <li><span class="percorso">Impostazioni › Assistenza dispositivo e batteria › Batteria › Limiti di utilizzo in background</span>
+            Apri <span class="scelta">App mai in sospensione</span>, tocca <b>+</b> e aggiungi <b>Traccar Client</b>.</li>
+          <li><span class="percorso">Impostazioni › App › Traccar Client › Autorizzazioni › Posizione</span>
+            Scegli <span class="scelta">Consenti sempre</span> e attiva <span class="scelta">Usa posizione esatta</span>.</li>
+          <li><span class="percorso">Impostazioni › Assistenza dispositivo e batteria › Batteria</span>
+            Durante il servizio il <b>Risparmio energetico</b> deve essere <span class="scelta">spento</span>.</li>
+          <li class="rosso"><span class="percorso">Non chiudere l'app</span>
+            Nell'elenco delle app aperte non far scorrere via Traccar Client e non toccare «Chiudi tutto». Se tocchi l'icona di Traccar in quell'elenco e compare <b>«Mantieni aperta»</b>, sceglila.</li>
+        </ol>
+      </div>
+
+      <div class="pannello" id="p-android" role="tabpanel" aria-labelledby="s-android" hidden>
+        <ol class="passi">
+          <li><span class="percorso">Impostazioni › App › Traccar Client › Batteria</span>Scegli <span class="scelta">Senza restrizioni</span> (su alcuni telefoni: «Non ottimizzare» o «Nessuna restrizione»).</li>
+          <li><span class="percorso">Impostazioni › App › Traccar Client › Autorizzazioni › Posizione</span>
+            Scegli <span class="scelta">Consenti sempre</span> e attiva la <span class="scelta">posizione precisa</span>.</li>
+          <li><span class="percorso">Xiaomi, Redmi, Huawei, Oppo</span>
+            Nelle impostazioni dell'app attiva anche <span class="scelta">Avvio automatico</span> e togli ogni limite di risparmio batteria per Traccar Client.</li>
+          <li>Durante il servizio il <b>risparmio energetico</b> deve essere <span class="scelta">spento</span>.</li>
+          <li class="rosso"><span class="percorso">Non chiudere l'app</span>Nell'elenco delle app aperte non far scorrere via Traccar Client.</li>
+        </ol>
+      </div>
+
+      <div class="pannello" id="p-iphone" role="tabpanel" aria-labelledby="s-iphone" hidden>
+        <ol class="passi">
+          <li><span class="percorso">Impostazioni › Privacy e sicurezza › Localizzazione › Traccar Client</span>
+            Scegli <span class="scelta">Sempre</span> e attiva <span class="scelta">Posizione esatta</span>.</li>
+          <li><span class="percorso">Impostazioni › Generali › Aggiorna app in background</span>
+            Deve essere attivo, anche per <b>Traccar Client</b>.</li>
+          <li><span class="percorso">Impostazioni › Batteria</span>
+            Durante il servizio la <b>Modalità risparmio energetico</b> deve essere <span class="scelta">spenta</span>.</li>
+          <li class="rosso"><span class="percorso">Non chiudere l'app</span>
+            Non far scorrere via Traccar Client dall'elenco delle app aperte: su iPhone il tracciamento si ferma.</li>
+        </ol>
+      </div>
+
+      <div class="avviso">Durante il servizio tieni il telefono <b>in carica</b>: manda la posizione ogni 5 secondi, anche a bus fermo. Poi, prima di partire, tocca <a href="../../avvia/">«Avvia»</a>.</div>
+    </section>
+  </main>
+  <footer>Busitalia · QR posizione del bus · prepara il telefono</footer>
+  <script>
+    // schede: il tipo di telefono si sceglie a mano; all'apertura si prova a indovinarlo
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    function apri(t) { tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); }
+    tabs.forEach(t => t.addEventListener('click', () => apri(t)));
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad/.test(ua)) apri(document.getElementById('s-iphone'));
+    else if (/Android/.test(ua) && !/SM-|Samsung/i.test(ua)) apri(document.getElementById('s-android'));
+  </script>
+</body>
+</html>
