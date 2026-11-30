@@ -32,7 +32,7 @@ traccar-client):
 | heartbeat | 300 | almeno una posizione ogni 5 minuti anche a bus fermo |
 | accuracy | highest | su iPhone l'intervallo vale solo con la precisione massima |
 | buffer | true | memorizza quando manca la rete |
-| stop_detection | true | come di serie |
+| stop_detection | false | dal 30/11/2026: acceso, a bus fermo l'app spegneva il GPS e su iPhone il telefono restava muto 47-50 minuti; spento manda ogni 5 s anche da fermo (più batteria: telefono in carica). I conducenti già configurati devono ritoccare «configura» |
 
 Per cambiare qualcosa: si modifica `apri-traccar.js`, poi commit e push; GitHub Pages pubblica
 da solo in un paio di minuti. Le pagine sono pubbliche: contengono solo l'indirizzo del server.

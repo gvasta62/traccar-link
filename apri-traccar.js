@@ -13,6 +13,9 @@
 // (distance 75): con distance e angle a 0 conta solo il tempo. heartbeat 300 fa arrivare la
 // posizione almeno ogni 5 minuti anche a bus fermo, quando il rilevamento fermate sospende il GPS.
 // accuracy 'highest' serve perche' su iPhone l'intervallo vale solo con la precisione massima.
+// stop_detection false (30/11/2026): con il rilevamento delle soste acceso, a bus fermo l'app spegne il GPS; su iPhone
+// iOS sospende anche l'heartbeat e il 30/11 il telefono 19087521 e' rimasto muto 47-50 minuti a ogni sosta (sul server
+// tutto regolare). Spento, il telefono manda ogni 5 secondi anche da fermo: consuma di piu', va tenuto in carica.
 export const IMPOSTAZIONI = Object.freeze({
   url: 'http://supporto.fsbusitalia.com:5055',
   interval: 5,
@@ -21,7 +24,7 @@ export const IMPOSTAZIONI = Object.freeze({
   heartbeat: 300,
   accuracy: 'highest',
   buffer: true,
-  stop_detection: true,
+  stop_detection: false,
 });
 
 const SCHEMA = 'org.traccar.client';
