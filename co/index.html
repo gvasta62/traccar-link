@@ -1,0 +1,15 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Sala operativa</title></head><body style="font-family:system-ui,sans-serif;padding:24px"><p id="m">Apertura della sala operativa…</p><script>
+(async () => {
+  const m = document.getElementById('m');
+  try {
+    const d = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const [iv, ct] = 'bRXhbPgMc35pHTBG.QSk-WHBf2VY1Ns9GkdWFi_vwiXTPrwhCnSiBSMKJIFcN6iz-3ml3sVa6o9_1IGH2pgx6HzCjaX9QzKXdGoJ5QTEJs1NLqIPrJ0Voxs2-lsBT5nvfX8TwIMtcn--9WhoQRf3R4lNzD-SLUeecyt-o2iZ7N-1vFeOoPPT5ZE2yaYM5PNeSt75rG85nxA7o1keMWE8y-F5XLcUxFOR87EV11e3yrLrks_UoSdWI4kgiZm1Ol1mESz-fq0NScZ26MoMj4MCY-2_6FwAlDMbvG4sa_movDjMLOUcDnEryD5CgIPlvuuCR1nQ4qmBIfo-dSSdOpNyWD5p3Q6_yREVnCeNWCbsa8nxgHGzI42B0n8UHFjySF51Vm6rhCfbZNMFu5IULwOUo6a5bgU5EaB0EaQx4sLOh0rGje-10tPVsHMq7TKP2iIhOfX42E12rwV-ovo5XfDHwm_NeR8lA7vf6JZbaTiPVQN88qvcpHJzYerfcBmwuVI_wqRzEqsOVK29KiNDVBvGy5sGOpM1SddQRtQR3GIdsoWk11aA-de0AgPBoaTUfkMjZ_gvBaJR6NSeOiUEu3BolsmOfXzp8J0Gbch-x4EFBEUNqFMjlV-UZxlh31FESNGngzhm7_--QRu0RLXgcZh8Hx-HNzGK4t7MCKJsMXplU-XMriFP2413MkPHIxKK-GrnivTPpiur_LofKxZ_Gg_grGIwiwDJDK9xRKTtai3Mj118ut3g5AUiIU4X6NRovgdeJ9SWsNdK30U_JpI8iZ6X2oMCkz2sB7SG2lKC94x8ZW7EYC-YVNBMf-77f5ht92rbyEGNTlz5HaSxG0t20LJxqQ8kDfN6XCM3KkNos6IKG1DKa-qvLq8FAEsMTjvcrKQFtQY7CyLQwoAzQ3Fq5LK_yeQeha2Re720TLiqwLmUQK01wU8yX3jSqZXkFXDPoTnQZhDCGUQT-yHZSs-GhgxS8iy-xpOe_iw0-O2siNhINny3zy44S7tCkwF0tkeQDl6NbMiuRW5TlfmucQdwSOFBpafwfrQU49VnAFCPCipKcxG8r9sLBQLy3pm08VeAQ2Wtx9C9Nq8phUmbRi1PYHixdyIxyjATMRSkbW1dxWZRfvN7dLzAgdsltqLO6Z7fGH4GdR-8if4uDgIsksqIOpLGbz-v8WqGum0cRw8PQx7KMzWZxm1kvDOtfpDEtBhVD83oj_3Dz0R5OOObfXqMbXZ4TFR8zoZgMTxKkPCpUWMJf6FP-kBOIqdOPhzdh8su6Cf2S0E5A2afE2jAs1fQHQ9xB4mlvd6bGZ24w5K_xFNmGC4MIRI6qOWVu6D53iFPB9AZpM_ZVSf09_E2IcRHpwyOnsqHcA6jjxg'.split('.').map(d);
+    const ch = decodeURIComponent(location.hash.slice(1));
+    const k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ch)), 'AES-GCM', false, ['decrypt']);
+    const codici = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct));
+    location.replace('../sala/#' + codici);
+  } catch (e) {
+    m.textContent = 'Collegamento non valido o incompleto: controllare di averlo copiato per intero.';
+  }
+})();
+</script></body></html>
