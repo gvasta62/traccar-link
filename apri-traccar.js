@@ -16,6 +16,10 @@
 // stop_detection false (30/11/2026): con il rilevamento delle soste acceso, a bus fermo l'app spegne il GPS; su iPhone
 // iOS sospende anche l'heartbeat e il 30/11 il telefono 19087521 e' rimasto muto 47-50 minuti a ogni sosta (sul server
 // tutto regolare). Spento, il telefono manda ogni 5 secondi anche da fermo: consuma di piu', va tenuto in carica.
+// wakelock true (11/12/2026): e' «Impostazioni avanzate › Mantieni attiva la CPU» dell'app (solo Android, iPhone lo ignora).
+// L'utente ha visto che alcuni Android a schermo spento «si addormentano» e saltano invii; con la CPU sveglia l'invio resta
+// regolare. buffer true = «Memorizzazione offline» (senza rete le posizioni restano in memoria e partono dopo): gia' attivo,
+// ma l'app di serie lo ha acceso solo alla prima installazione, quindi il link lo riscrive comunque.
 export const IMPOSTAZIONI = Object.freeze({
   url: 'http://supporto.fsbusitalia.com:5055',
   interval: 5,
@@ -24,6 +28,7 @@ export const IMPOSTAZIONI = Object.freeze({
   heartbeat: 300,
   accuracy: 'highest',
   buffer: true,
+  wakelock: true,
   stop_detection: false,
 });
 
@@ -42,6 +47,7 @@ const PAGINE = {
     colore: '#1f4e8c',
     note: [
       'Traccar chiede di applicare la configurazione: tocca OK. Per la posizione scegli «Consenti sempre».',
+      'Android: il link accende da solo, in Impostazioni avanzate di Traccar, «Mantieni attiva la CPU» e «Memorizzazione offline».',
       'iPhone: in Impostazioni › Privacy e sicurezza › Localizzazione › Traccar Client scegli «Sempre» e attiva «Posizione esatta».',
       'Poi manda su WhatsApp l\'«Identificatore del dispositivo» che trovi nelle impostazioni di Traccar.',
       'Se non si apre niente, tocca il pulsante. Se l\'app non c\'è, scaricala e riapri questo link.',

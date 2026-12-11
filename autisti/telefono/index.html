@@ -9,7 +9,8 @@
   <title>Prepara il telefono · QR posizione del bus</title>
   <link rel="stylesheet" href="../../home.css">
   <style>
-    /* 30/11/2026 (voci Samsung verificate dall'utente su un A55): impostazioni del telefono che un link non può cambiare (batteria, sospensione, posizione).
+    /* 11/12/2026: passo «Impostazioni avanzate» dell'app (Mantieni attiva la CPU, Memorizzazione offline), accese dal link configura (wakelock, buffer).
+       30/11/2026 (voci Samsung verificate dall'utente su un A55): impostazioni del telefono che un link non può cambiare (batteria, sospensione, posizione).
        Android non permette a una pagina web di toccarle: si fanno a mano, una volta sola. */
     .schede { display: flex; gap: 8px; margin: 18px 0 8px; flex-wrap: wrap; }
     .schede button { font: inherit; font-weight: 700; padding: 10px 16px; border: 2px solid #18213E; background: transparent; color: inherit; cursor: pointer; }
@@ -34,8 +35,8 @@
   <main>
     <section class="sezione">
       <p class="kicker rosso">Una volta sola</p>
-      <h2>Batteria, sospensione e posizione</h2>
-      <p class="sotto">Il telefono, per risparmiare batteria, può addormentare Traccar Client. Queste impostazioni non si cambiano con un link: si fanno a mano, una volta sola. Scegli il tuo telefono.</p>
+      <h2>Batteria, sospensione, posizione e CPU sempre attiva</h2>
+      <p class="sotto">Il telefono, per risparmiare batteria, può addormentare Traccar Client. Le impostazioni del telefono non si cambiano con un link: si fanno a mano, una volta sola. Quelle dell'app («Mantieni attiva la CPU», «Memorizzazione offline») le mette già il link «configura»: qui si controllano. Scegli il tuo telefono.</p>
 
       <div class="schede" role="tablist" aria-label="Tipo di telefono">
         <button role="tab" id="s-samsung" aria-controls="p-samsung" aria-selected="true">Samsung</button>
@@ -54,6 +55,10 @@
             Scegli <span class="scelta">Consenti sempre</span> e attiva <span class="scelta">Usa posizione esatta</span>.</li>
           <li><span class="percorso">Impostazioni › Assistenza dispositivo › Batteria</span>
             Durante il servizio il <b>Risparmio energetico</b> deve essere <span class="scelta">spento</span>.</li>
+          <li><span class="percorso">Traccar Client › Impostazioni › Impostazioni avanzate</span>
+            Controlla che siano accesi <span class="scelta">Mantieni attiva la CPU</span> e <span class="scelta">Memorizzazione offline</span>
+            (li accende già il link «configura»; se li trovi spenti, accendili a mano o tocca di nuovo
+            <a href="../../configura/">«configura»</a>). Così a schermo spento il telefono non si addormenta e, senza rete, le posizioni partono appena torna il segnale.</li>
           <li class="rosso"><span class="percorso">Non chiudere l'app</span>
             Nell'elenco delle app aperte (tasto con le tre lineette in basso a sinistra) non far scorrere via Traccar Client e
             <b>non toccare «Chiudi tutto»</b>: chiuderebbe anche Traccar e la posizione smetterebbe di arrivare.</li>
@@ -68,6 +73,10 @@
           <li><span class="percorso">Xiaomi, Redmi, Huawei, Oppo</span>
             Nelle impostazioni dell'app attiva anche <span class="scelta">Avvio automatico</span> e togli ogni limite di risparmio batteria per Traccar Client.</li>
           <li>Durante il servizio il <b>risparmio energetico</b> deve essere <span class="scelta">spento</span>.</li>
+          <li><span class="percorso">Traccar Client › Impostazioni › Impostazioni avanzate</span>
+            Controlla che siano accesi <span class="scelta">Mantieni attiva la CPU</span> e <span class="scelta">Memorizzazione offline</span>
+            (li accende già il link «configura»; se li trovi spenti, accendili a mano o tocca di nuovo
+            <a href="../../configura/">«configura»</a>). Così a schermo spento il telefono non si addormenta e, senza rete, le posizioni partono appena torna il segnale.</li>
           <li class="rosso"><span class="percorso">Non chiudere l'app</span>Nell'elenco delle app aperte non far scorrere via Traccar Client.</li>
         </ol>
       </div>
@@ -80,6 +89,8 @@
             Deve essere attivo, anche per <b>Traccar Client</b>.</li>
           <li><span class="percorso">Impostazioni › Batteria</span>
             Durante il servizio la <b>Modalità risparmio energetico</b> deve essere <span class="scelta">spenta</span>.</li>
+          <li><span class="percorso">Traccar Client › Impostazioni › Impostazioni avanzate</span>
+            Controlla che sia acceso <span class="scelta">Memorizzazione offline</span> (lo accende già il link «configura»). Su iPhone «Mantieni attiva la CPU» non c'è.</li>
           <li class="rosso"><span class="percorso">Non chiudere l'app</span>
             Non far scorrere via Traccar Client dall'elenco delle app aperte: su iPhone il tracciamento si ferma.</li>
         </ol>

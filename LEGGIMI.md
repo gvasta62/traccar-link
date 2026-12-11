@@ -96,6 +96,12 @@ Richiesta dell'utente: il sito diviso per pubblico, e la mappa di tutte le linee
 - Restano raggiungibili senza accesso solo le pagine pubbliche (QR, `/bus/`, `/posizione/`, i tre link del conducente):
   la protezione delle pagine riservate è l'accesso a Traccar, i file HTML sono comunque pubblici su GitHub.
 
+## Mantieni attiva la CPU (11/12/2026)
+
+`apri-traccar.js`: `wakelock: true` nella configurazione del link `configura/` (Traccar Client › Impostazioni avanzate ›
+«Mantieni attiva la CPU», solo Android; `buffer: true` = «Memorizzazione offline» c'era già). Nota Android nella pagina
+configura, nella pagina `autisti/` e un passo nuovo in `autisti/telefono/`. Chi era già configurato ritocca configura.
+
 ## Prepara il telefono (30/11/2026)
 
 `autisti/telefono/`: istruzioni per batteria, sospensione e posizione (Samsung verificato su A55, altri Android, iPhone),
