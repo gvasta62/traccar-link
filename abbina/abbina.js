@@ -159,7 +159,7 @@ async function scheda(u, punti, codice, op) {
         const nuovo = trovati[0];
         const ora = await statoAttuale();
         const altra = ora.findIndex((y, j) => j !== i && y.deviceId === nuovo.id);
-        if (altra >= 0) throw new Error('Il telefono ' + id + ' è già abbinato a «' + (ora[altra].nome || 'Bus ' + (altra + 1)) + '»: interrompi prima quella direzione.');
+        if (altra >= 0) throw new Error('Il telefono ' + id + ' è già abbinato a «' + (ora[altra].nome || 'Bus ' + (altra + 1)) + '»: interrompi prima quel bus.');
         const nuove = ora.map((y, j) => ({ nome: y.nome, deviceId: j === i ? nuovo.id : y.deviceId }));
         await applica(nuove, 'Fatto: il QR ora mostra ' + nuovo.name + ' (ID ' + nuovo.uniqueId + ')' + quale + '.');
       } catch (e) { dici(e.message, false); } finally { occupato(false); }

@@ -273,16 +273,22 @@ async function aggiornaLinea(L_) {
       const p = posizioni.find(x => x.deviceId === d.id) || null;
       let b = L_.bus.get(d.id);
       if (!b && p) {
-        b = { segno: L.marker([p.latitude, p.longitude], { icon: icona(L_.colore, (i < 0 ? k : i) === 1), keyboard: false }).addTo(mappa) };
+        b = { segno: L.marker([p.latitude, p.longitude], { icon: icona(L_.colore, conVerso(nomeDir) && (i < 0 ? k : i) === 1), keyboard: false }).addTo(mappa) };
         L_.bus.set(d.id, b);
       }
       if (b) {
-        Object.assign(b, { posizione: p, nomeDir, ordine: k });
         if (p) b.segno.setLatLng([p.latitude, p.longitude]);
         b.riconosciuta = p && Date.now() - new Date(p.fixTime) <= VECCHIA ? riconosci(L_, d.id, p) : null;
-        const et = nomeDir && i >= 0 ? nomeDir : L_.breve + (nomeDir ? ' · ' + nomeDir : '');   // la direzione dice gia' la linea
+        // caselle col nome della direzione («Crotone → Perugia»): il nome dice gia' linea e verso. Caselle «Bus 1», «Bus 2»…
+        // (11/12/2026, Verona – Orio con tre bus che girano nei due sensi): linea, bus e verso della corsa riconosciuta
+        const x = b.riconosciuta, di = x && x.d ? L_.orario.direzioni.indexOf(x.d) : -1;
+        const ultima = di >= 0 && x.d.fermate.length ? (L_.orario.fermate || [])[x.d.fermate[x.d.fermate.length - 1].f] : null;
+        const nomeV = !conVerso(nomeDir) && ultima ? (nomeDir ? nomeDir + ' · ' : '') + 'verso ' + ultima.nome : nomeDir;
+        Object.assign(b, { posizione: p, nomeDir: nomeV, ordine: k });
+        const et = conVerso(nomeDir) && i >= 0 ? nomeDir : L_.breve + (nomeV ? ' · ' + nomeV : '');
         if (b.etichetta !== et) {
-          const sotto = (i < 0 ? k : i) === 1;     // il bus di ritorno ha l'etichetta sotto: quando si incrociano non si coprono
+          // il bus di ritorno ha l'etichetta sotto: quando si incrociano non si coprono
+          const sotto = conVerso(nomeDir) ? (i < 0 ? k : i) === 1 : di === 1;
           b.segno.unbindTooltip().bindTooltip(et, { permanent: true, direction: sotto ? 'bottom' : 'top', offset: [0, sotto ? 20 : -20], className: 'etichetta' });
           const tt = b.segno.getTooltip(); if (tt && tt.getElement()) tt.getElement().style.setProperty('--c', L_.colore);
           b.segno.on('tooltipopen', e => e.tooltip.getElement().style.setProperty('--c', L_.colore));
@@ -300,6 +306,7 @@ async function aggiornaLinea(L_) {
   }
   scriviLinea(L_);
 }
+function conVerso(n) { return /→/.test(n || ''); }   // il nome della casella e' gia' una direzione
 function scriviLinea(L_) {
   const box = L_.el.querySelector('.bus-elenco'); box.innerHTML = '';
   const lista = [...L_.bus.entries()].sort((a, b) => a[1].ordine - b[1].ordine);

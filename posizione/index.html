@@ -102,6 +102,9 @@ const CODICE = parametri.get('t') || '';
 const $ = id => document.getElementById(id);
 
 const mappa = L.map('mappa', { zoomControl: true, attributionControl: true }).setView([45.9, 10.2], 7);
+// la scheda dei bus sotto la mappa cresce con i bus (tre righe sulla Verona – Orio, 11/12/2026) e la mappa si accorcia:
+// Leaflet va avvisato, senno' inquadra i bus su una mappa piu' alta di quella che si vede
+new ResizeObserver(() => { mappa.invalidateSize(); if (seguire === 'tutti') inquadra(); }).observe(document.getElementById('mappa'));
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mappa);
 // Un colore per direzione, come nella pagina di abbinamento (Verde e Blu della palette FS)
@@ -360,11 +363,23 @@ async function aggiorna() {
       if (b) {
         Object.assign(b, { posizione: p, nome, colore });
         if (p) { b.segnaposto.setLatLng([p.latitude, p.longitude]); b.alone.setLatLng([p.latitude, p.longitude]).setRadius(Math.max(p.accuracy || 0, 15)); }
-        b.segnaposto.unbindTooltip();
-        if (nome && ordine.length > 1) b.segnaposto.bindTooltip(nome, { permanent: true, direction: 'top', offset: [0, -22], className: 'etichetta' });
       }
     });
     for (const [id, b] of bus) b.riconosciuta = b.posizione && Date.now() - new Date(b.posizione.fixTime) <= VECCHIA ? riconosci(id, b.posizione) : null;
+    // etichetta: il nome della casella; se non dice gia' il verso («Bus 1», linee con piu' bus che girano nei due sensi,
+    // 11/12/2026) si aggiunge il verso della corsa riconosciuta dal GTFS: «Bus 1 · verso Verona Porta Nuova»
+    for (const b of bus.values()) {
+      const x = b.riconosciuta, ultima = x && x.d && x.d.fermate.length ? fermate[x.d.fermate[x.d.fermate.length - 1].f] : null;
+      b.etichetta = b.nome && !/→/.test(b.nome) && ultima ? b.nome + ' · verso ' + ultima.nome : b.nome;
+      // sulla mappa la forma breve (capolinea del GTFS, «Bus 1 → Verona PN»): sul telefono le etichette lunghe escono dallo schermo
+      const breve = b.nome && !/→/.test(b.nome) && ultima ? b.nome + ' → ' + (x.d.verso || ultima.nome) : b.nome;
+      const chiave = bus.size > 1 ? breve : '';
+      if (chiave !== b.mostrata) {
+        b.segnaposto.unbindTooltip();
+        if (chiave) b.segnaposto.bindTooltip(chiave, { permanent: true, direction: 'top', offset: [0, -22], className: 'etichetta' });
+        b.mostrata = chiave;
+      }
+    }
     if (!bus.size) { vuoto('Posizione non ancora disponibile', 'Il telefono a bordo non ha ancora inviato la sua posizione.'); return; }
     $('vuoto').style.display = 'none'; if (orario) $('arrivo').hidden = false;
     if (nuovaFirma !== firma) { firma = nuovaFirma; costruisciScheda(ordine.map(o => o.d.id)); primo = true; seguire = 'tutti'; }
@@ -380,7 +395,7 @@ function inquadra() {
   if (!tutti.length) return;
   if (seguire === 'tutti') {
     if (tutti.length === 1) { if (primo) mappa.setView(tutti[0], 15); else mappa.panTo(tutti[0], { animate: true }); }
-    else mappa.fitBounds(L.latLngBounds(tutti), { padding: [64, 64], maxZoom: 13, animate: !primo });
+    else mappa.fitBounds(L.latLngBounds(tutti), { padding: [90, 64], maxZoom: 13, animate: !primo });   // 90 in orizzontale: le etichette
   } else if (seguire != null && bus.get(seguire) && bus.get(seguire).posizione) {
     const p = bus.get(seguire).posizione; mappa.panTo([p.latitude, p.longitude], { animate: true });
   }
@@ -406,7 +421,7 @@ function scrivi() {
     const b = bus.get(+r.dataset.id), multi = bus.size > 1;
     const dir = r.querySelector('.dir');
     dir.style.display = multi && b && b.nome ? '' : 'none';
-    if (b) { dir.querySelector('i').style.background = b.colore; dir.querySelector('span').textContent = b.nome; }
+    if (b) { dir.querySelector('i').style.background = b.colore; dir.querySelector('span').textContent = b.etichetta || b.nome; }
     const p = b && b.posizione;
     if (!p) { r.querySelector('.stato').textContent = 'Posizione non ancora disponibile'; r.querySelector('.dettaglio').textContent = ''; continue; }
     const quando = new Date(p.fixTime), eta = Date.now() - quando.getTime();

@@ -96,6 +96,17 @@ Richiesta dell'utente: il sito diviso per pubblico, e la mappa di tutte le linee
 - Restano raggiungibili senza accesso solo le pagine pubbliche (QR, `/bus/`, `/posizione/`, i tre link del conducente):
   la protezione delle pagine riservate è l'accesso a Traccar, i file HTML sono comunque pubblici su GitHub.
 
+## Verona – Orio con tre bus (11/12/2026)
+
+La linea `bergamo` ha tre bus (più uno di scorta, che si abbina al posto di uno dei tre): caselle **«Bus 1», «Bus 2»,
+«Bus 3»** (attributo `direzioni` dell'utente qr-bergamo, scritto da `crea_linea.py --direzioni "Bus 1" "Bus 2" "Bus 3"`,
+telefoni già abbinati conservati). I tre bus girano nei due sensi: il verso non sta nella casella ma si riconosce dal
+GTFS. `posizione/`: se il nome della casella non contiene «→», l'etichetta aggiunge il verso della corsa riconosciuta
+(elenco: «Bus 1 · verso Verona Porta Nuova»; sulla mappa la forma breve col capolinea GTFS, «Bus 1 → Verona PN»);
+un `ResizeObserver` avvisa Leaflet quando la scheda dei bus sotto la mappa si allunga (con tre righe i bus finivano fuori
+inquadratura). `sala/`: «<linea> · Bus 1 · verso …», etichetta sotto per chi va nel secondo verso GTFS. Le linee con
+caselle già col verso («Crotone → Perugia») restano come prima.
+
 ## Mantieni attiva la CPU (11/12/2026)
 
 `apri-traccar.js`: `wakelock: true` nella configurazione del link `configura/` (Traccar Client › Impostazioni avanzate ›
